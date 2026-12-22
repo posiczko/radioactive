@@ -10,7 +10,7 @@ Radioactive is a hardened HTTP fetcher for URLs supplied by untrusted users — 
 
 ## Status
 
-The scaffold from `bundle gem radioactive` is still mostly untouched: `lib/radioactive.rb` defines only the module and a base `Error` class, `test/test_radioactive.rb` contains the generator's failing `assert false`, and the gemspec metadata (`summary`, `description`, `homepage`, `allowed_push_host`, `source_code_uri`, `changelog_uri`) is still TODO placeholders. Implementation work is greenfield — match the API surface in `docs/REQUIREMENTS.md` rather than inventing one.
+The v1 API is implemented and released: `Radioactive.fetch` and `Radioactive.open` in `lib/radioactive.rb` delegate to `Radioactive::Fetcher` (`lib/radioactive/fetcher.rb`), with address validation in `address_check.rb`, the error hierarchy in `errors.rb`, and `Result` in `result.rb`. Extend the existing code, and keep it matching the API surface in `docs/REQUIREMENTS.md`.
 
 ## Architectural constraints (from the spec)
 
@@ -43,13 +43,13 @@ These are non-negotiable design choices in `docs/REQUIREMENTS.md`. Don't propose
 - `bundle exec rake security:audit` — `bundler-audit` update + scan; also runs as a pre-commit hook on every commit.
 - `bundle exec rake security:gitleaks` — secret scan of the working tree (respects `.gitignore`). gitleaks also runs on staged changes (pre-commit) and on PR commits (CI `secrets` job); config and allowlists in `.gitleaks.toml`.
 - Pre-commit hooks (`.pre-commit-config.yaml`, run by `prek`) cover gitleaks, security audit, and rubyfmt. Install with `prek install`.
-- `bundle exec rake build` / `install` / `release` — gem packaging tasks (release is maintainer-only and currently blocked by the `allowed_push_host` TODO in the gemspec).
+- `bundle exec rake gem:build` / `gem:install` / `gem:release` — gem packaging tasks (release is maintainer-only; it runs the default checks, then tags `vX.Y.Z`, pushes, and publishes to rubygems.org).
 
 ## Layout and conventions
 
-- Code lives under `lib/radioactive/`; the entry point `lib/radioactive.rb` requires `radioactive/version` and defines the `Radioactive` module. New files should be required from there.
+- Code lives under `lib/radioactive/`; the entry point `lib/radioactive.rb` sets up Zeitwerk and defines the `Radioactive` module. New files are autoloaded, so name them after the constant they define; `errors.rb` defines several constants, so it is ignored by the loader and required explicitly.
 - Long-form design docs live in `docs/`. `docs/REQUIREMENTS.md` is the spec; treat it as a contract and update it deliberately (in the same commit as behavior changes) rather than letting code and spec drift.
 - RBS signatures live in `sig/radioactive.rbs` — keep them in sync when adding public API.
 - Versioning: bump `Radioactive::VERSION` in `lib/radioactive/version.rb` for releases.
-- Ruby version: gemspec requires `>= 3.2.0`. Match that when writing code (no 3.3-only syntax unless you also bump it).
-- CI (`.github/workflows/main.yml`) runs on pushes to `main` and on pull requests. Jobs: `test` (matrix over Ruby 3.2–4.0, installed without the `development`/`tools` groups because some of those gems need Ruby >= 4.0, so tests are loaded directly rather than via rake), `lint` (rubyfmt binary, pinned to the Homebrew version), `types` (`rake types`), `scan_ruby` (bundler-audit), and `secrets` (gitleaks over the pushed/PR commits). When you add a Ruby version to the gemspec range or bump rubyfmt locally, update the workflow to match.
+- Ruby version: gemspec requires `>= 3.3.0`. Match that when writing code (no 3.4-only syntax unless you also bump it).
+- CI (`.github/workflows/main.yml`) runs on pushes to `main` and on pull requests. Jobs: `test` (matrix over Ruby 3.3–4.0, installed without the `development`/`tools` groups because some of those gems need Ruby >= 4.0, so tests are loaded directly rather than via rake), `lint` (current rubyfmt from Homebrew, unpinned), `types` (`rake types`), `scan_ruby` (bundler-audit), and `secrets` (gitleaks over the pushed/PR commits). When you add a Ruby version to the gemspec range, update the workflow to match. Keep local rubyfmt current (`brew upgrade rubyfmt`) so it agrees with CI.

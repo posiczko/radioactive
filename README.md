@@ -64,7 +64,7 @@ For the full threat model, see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 bundle add radioactive
 ```
 
-Requires Ruby >= 3.2.
+Requires Ruby >= 3.3.
 
 ## Quick start
 
@@ -449,8 +449,8 @@ bundle exec rake gem:release
 
 This runs, in order:
 
-1. `gem:release:guard_clean` - aborts if there are uncommitted changes.
-2. `gem:build` - builds `pkg/radioactive-X.Y.Z.gem`.
+1. `gem:build` - builds `pkg/radioactive-X.Y.Z.gem`.
+2. `gem:release:guard_clean` - runs the default checks (tests, lint, types), then aborts if any fail or there are uncommitted changes.
 3. `gem:release:source_control_push` - creates `git tag vX.Y.Z` and pushes the commit + tag.
 4. `gem:release:rubygem_push` - pushes the `.gem` to rubygems.org (this is the step that prompts for your MFA code).
 
@@ -470,7 +470,7 @@ If anything fails midway (e.g. push rejected, MFA timeout), the tag may already 
 4. Run   git status               — sanity check what's about to be committed
 5. Run   git add -A && git commit — single commit covering fix + version + changelog
 6. Run   git push origin main     — gets the commit on the remote before the tag
-7. Run   bundle exec rake gem:release   — guard_clean → build → tag → push → publish (MFA)
+7. Run   bundle exec rake gem:release   — build → checks → guard_clean → tag → push → publish (MFA)
 8. Edit  lib/radioactive/version.rb  — bump to 0.1.3.dev (post-release commit), then `bundle install`
 9. Run   git add ... && git commit && git push
  
@@ -575,13 +575,13 @@ skipping a hook with `--no-verify` only delays the failure.
 
 | Job         | What it does                                                                                     |
 |-------------|--------------------------------------------------------------------------------------------------|
-| `test`      | Test suite on Ruby 3.2, 3.3, 3.4, and 4.0 (every version the gemspec supports).                  |
-| `lint`      | `rubyfmt --check .`, using the release binary pinned in `RUBYFMT_VERSION`.                        |
+| `test`      | Test suite on Ruby 3.3, 3.4, and 4.0 (every version the gemspec supports).                       |
+| `lint`      | `rubyfmt --check .`, using the current Homebrew rubyfmt.                                         |
 | `types`     | `rake types` (`rbs validate` + `steep check`) on Ruby 4.0.                                       |
 | `scan_ruby` | `rake security:audit` against a freshly updated advisory database.                               |
 | `secrets`   | gitleaks over the commits the push or PR adds.                                                   |
 
-The `test` job installs gems without the `development` and `tools` groups, because some of those gems require Ruby >= 4.0, and loads the test files directly instead of through rake. When you widen the gemspec's Ruby range or upgrade rubyfmt locally, update the matrix or `RUBYFMT_VERSION` to match.
+The `test` job installs gems without the `development` and `tools` groups, because some of those gems require Ruby >= 4.0, and loads the test files directly instead of through rake. When you widen the gemspec's Ruby range, update the matrix to match. The `lint` job installs whatever rubyfmt Homebrew currently ships, so run `brew upgrade rubyfmt` if CI and your local check disagree.
 
 ### Security issues
 

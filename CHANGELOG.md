@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Development
+
+- `rake gem:release` now runs the default checks (tests, lint, types) before
+  tagging or publishing, and aborts if any fail.
+- CI installs `rubyfmt` through Homebrew instead of a pinned GitHub release
+  binary.
+
 ## [0.1.3] - 2026-10-14
 
 No runtime behavior changes.
